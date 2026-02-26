@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Порты Балтики — интерактивная карта</title>
+
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --card: rgba(255,255,255,0.95);
+      --shadow: 0 10px 24px rgba(0,0,0,0.18);
+      --border: 1px solid rgba(0,0,0,0.10);
+    }
+    html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    #map { height: 100%; width: 100%; }
+    .topbar {
+      position: fixed;
+      left: 12px; right: 12px; top: 12px;
+      z-index: 1000;
+      background: var(--card);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 14px;
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+    }
+    .topbar h1 { font-size: 15px; margin: 0 0 6px 0; font-weight: 700; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    select, button {
+      font-size: 14px;
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: var(--border);
+      background: white;
+    }
+    select { flex: 1; }
+    button { white-space: nowrap; }
+    .hint { margin-top: 6px; font-size: 12px; color: #444; line-height: 1.25; }
+    .leaflet-popup-content { margin: 10px 12px; }
+    .popup-title { font-weight: 800; font-size: 16px; margin: 0 0 6px 0; }
+    .popup-sub { font-weight: 600; margin: 0 0 10px 0; }
+    .kv { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .kv td { padding: 4px 0; border-bottom: 1px solid #eee; vertical-align: top; }
+    .kv td:last-child { text-align: right; padding-left: 10px; white-space: nowrap; }
+    .kv tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Порты Балтики — кликабельные точки</h1>
+    <div class="row">
+      <select id="jump">
+        <option value="">Перейти к порту…</option>
+      </select>
+      <button id="fit">Показать все</button>
+    </div>
+    <div class="hint">Тапните по маркеру, чтобы открыть карточку. Работает на iPhone в Safari/Chrome.</div>
+  </div>
+
+  <div id="map"></div>
+
+<script>
+  const map = L.map('map', {
+    zoomControl: true,
+    tap: true
+  }).setView([57.0, 23.5], 6);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const data = [{"country": "Эстония", "port": "Силламяэ", "contractor": "AS SilSteve", "turnover": 42, "tariff": "$16", "border": "Ивангород-Нарвский - Нарва", "free": 90, "shipmax": "110 000", "storage": "300 000", "unload": "11 340", "load": "14 000", "freight": "+$3,5", "lat": 59.3997, "lon": 27.7631}, {"country": "Эстония", "port": "Мууга", "contractor": "AS Muuga Grain Terminaal", "turnover": 44, "tariff": "$18", "border": "Ивангород-Нарвский - Нарва", "free": 90, "shipmax": "20 000", "storage": "300 000", "unload": "7 560", "load": "15 000", "freight": "+$2,5", "lat": 59.4764, "lon": 24.9753}, {"country": "Латвия", "port": "Рига", "contractor": "ООО BSF", "turnover": 46, "tariff": "$23", "border": "Посинь - Зилупе", "free": 30, "shipmax": "75 000", "storage": "30 000", "unload": "2 100", "load": "7 000", "freight": "+$1,5", "lat": 56.9496, "lon": 24.1052}, {"country": "Латвия", "port": "Рига", "contractor": "Alpha Osta SIA", "turnover": 46, "tariff": "$22", "border": "Посинь - Зилупе", "free": 40, "shipmax": "73 000", "storage": "3 500", "unload": "14 000", "load": "20 000", "freight": "+$1,5", "lat": 56.9496, "lon": 24.1052}, {"country": "Латвия", "port": "Лиепая", "contractor": "ООО Transit Service Agency", "turnover": 48, "tariff": "$22", "border": "Посинь - Зилупе", "free": 90, "shipmax": "15 000", "storage": "350 000", "unload": "10 500", "load": "26 000", "freight": "+$0,5", "lat": 56.5047, "lon": 21.0108}, {"country": "Латвия", "port": "Лиепая", "contractor": "LTD Dan Store", "turnover": 48, "tariff": "$22", "border": "Посинь - Зилупе", "free": 40, "shipmax": "10 000", "storage": "25 000", "unload": "2 100", "load": "18 000", "freight": "+$0,5", "lat": 56.5047, "lon": 21.0108}, {"country": "Латвия", "port": "Вентспилс", "contractor": "ООО VGT Grupa", "turnover": 48, "tariff": "$20", "border": "Посинь - Зилупе", "free": 30, "shipmax": "75 000", "storage": "100 000", "unload": "7 000", "load": "8 000", "freight": "+$1", "lat": 57.3899, "lon": 21.5606}, {"country": "Литва", "port": "Клайпеда", "contractor": "ТОО Transport Logistics Service Center", "turnover": 50, "tariff": "$53", "border": "Красное-Осиновка", "free": 45, "shipmax": "30 000", "storage": "12 600", "unload": "5 000", "load": "5 000", "freight": "+$0", "lat": 55.7033, "lon": 21.1443}];
+
+  function popupHTML(p) {
+    return `
+      <div style="min-width: 280px;">
+        <div class="popup-title">${p.port} (${p.country})</div>
+        <div class="popup-sub">${p.contractor}</div>
+        <table class="kv">
+          <tr><td>Оборот вагонов, сут</td><td>${p.turnover}</td></tr>
+          <tr><td>Перевалка и тарифы других ЖДА</td><td>${p.tariff}</td></tr>
+          <tr><td>Погран переход</td><td>${p.border}</td></tr>
+          <tr><td>Бесплатное хранение, сут</td><td>${p.free}</td></tr>
+          <tr><td>Судовая партия (max), т</td><td>${p.shipmax}</td></tr>
+          <tr><td>Единовременное хранение, т</td><td>${p.storage}</td></tr>
+          <tr><td>Выгрузка вагонов, сут/тн</td><td>${p.unload}</td></tr>
+          <tr><td>Норма погрузки, сут/тн</td><td>${p.load}</td></tr>
+          <tr><td>Фрахт</td><td>${p.freight}</td></tr>
+        </table>
+      </div>`;
+  }
+
+  const markers = [];
+  const bounds = L.latLngBounds();
+
+  data.forEach((p, idx) => {
+    const m = L.marker([p.lat, p.lon], { title: `${p.port} — ${p.contractor}` })
+      .addTo(map)
+      .bindPopup(popupHTML(p), { maxWidth: 420 });
+    markers.push(m);
+    bounds.extend([p.lat, p.lon]);
+  });
+
+  map.fitBounds(bounds.pad(0.12));
+
+  const jump = document.getElementById('jump');
+  data.forEach((p, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = `${p.port} — ${p.contractor}`;
+    jump.appendChild(opt);
+  });
+
+  jump.addEventListener('change', () => {
+    const i = Number(jump.value);
+    if (!Number.isFinite(i)) return;
+    const m = markers[i];
+    if (!m) return;
+    map.setView(m.getLatLng(), 9, { animate: true });
+    m.openPopup();
+  });
+
+  document.getElementById('fit').addEventListener('click', () => {
+    map.fitBounds(bounds.pad(0.12), { animate: true });
+  });
+</script>
+</body>
+</html>
